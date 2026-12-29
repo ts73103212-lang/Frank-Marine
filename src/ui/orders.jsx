@@ -11,7 +11,7 @@ export function Orders() {
     {of.map(o => { const S = SHIPS[o.type], nd = G.needs(s, o.type); return <button key={o.id} class="offer" onClick={() => { sfx('open'); ui.modal = { k: 'contract', id: o.id }; bump(); }}>
       <ShipIcon type={o.type} s={76} /><span class="of-m"><span class="row"><Tier t={S.tier} />{o.story && <span class="chip st">大事な注文</span>}{o.spec ? <span class="chip">特別仕様 {o.spec}</span> : null}</span><strong>{S.name}{o.count > 1 && <em>×{o.count}隻</em>}</strong><small>{o.client}・{S.note}</small>{nd.length > 0 && <small class="nd"><Icon n="warn" s={14} />{nd.map(n => n.t).join('、')}</small>}</span>
       <span class="of-p"><b>{yen(o.price)}</b><small>1隻・{o.due ? `${G.dateText(o.due, 1)}末まで` : `約${Math.round(o.days / 30)}か月`}</small></span></button>; })}
-    {next > 0 && <div class="card soft"><b>信用 {TRUST_NEED[next]} で「{TIER_NAME[next]}」の相談が届くようになる</b><Bar v={s.trust / TRUST_NEED[next]} c="var(--red)" /><small>いま {Math.floor(s.trust)}。約束の日を守り、いい船を引き渡すほど上がる。</small></div>}
+    {next > 0 && <div class="card soft"><b>信用 {TRUST_NEED[next]} で「{TIER_NAME[next]}」の相談が届くようになる</b><Bar v={s.trust / TRUST_NEED[next]} c="var(--orange)" /><small>いま {Math.floor(s.trust)}。約束の日を守り、いい船を引き渡すほど上がる。</small></div>}
     <h3>受けている仕事</h3>
     {!s.projects.length && <p class="mut">まだありません。</p>}
     {s.projects.map(p => <Job key={p.id} p={p} />)}
