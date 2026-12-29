@@ -4,7 +4,7 @@ import { makeTerrain, makeWater, makeDesk, makeTown, height } from './terrain.js
 import { building, ground, roads, berth, gate, pier, crane, partner, scaffold, siteZ, siteY } from './yard.js';
 import { Ship, DIM, blockGeo } from './ships.js';
 import { Actors } from './actors.js';
-import { SITES, QUAYS, BUILD, SHIPS, slotOf, lay, cap, dateOf, progress } from '../core/index.js';
+import { SITES, QUAYS, SHIPS, slotOf, lay, cap, dateOf, newGame } from '../core/index.js';
 
 const SKY = { spring: ['#cfe9f2', '#fff3df'], summer: ['#b9e4f5', '#fff6e0'], autumn: ['#d8e4ea', '#ffe9c9'], winter: ['#d6e2ea', '#f3f3ff'] };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -56,6 +56,9 @@ export class World {
       const D = DIM[p.type]; if (p.site) { o.site = p.site; const h = p.berth / p.berthW; o.ship.set(h, h > .97 ? .02 + (p.out / p.outW) * .9 : (p.out / p.outW) * (h > .6 ? .9 : 0), h > .93, p.share > 0 ? 7 : 0); o.ship.G.position.set(SITES[p.site].x, siteY(p.site), siteZ(p.site)); } else { if (!o.float) { o.float = 1; o.anim = { t: 0, from: o.site, z0: siteZ(o.site || p.from || 'a'), x0: SITES[o.site || p.from || 'a'].x }; this.splash = 0; } if (p.name && o.nm !== p.name) { o.nm = p.name; o.ship.name(p.name); } if (!o.quay && p.status !== 'afloat') { const q = nq.find(q => !taken.has(q.i) && (SHIPS[p.type].size < 3 || q.i > 0) && (SHIPS[p.type].size < 4 || q.i >= 3 || !nq.some(z => z.i >= 3))) || nq.find(q => !taken.has(q.i)); if (q) { o.quay = q; taken.add(q.i); } } o.ship.set(1, .02 + p.out / p.outW * .98, true); o.ship.G.position.y = -D.T; } }
     for (const [id, o] of this.ships) if (!seen.has(id)) { this.ships.delete(id); const rec = s.ships.find(x => x.id === id); if (rec) { o.leave = 0; o.ship.set(1, 1, true); this.sail.push(o); } else this.S.remove(o.ship.G); }
   }
+  /** 別の会社の状態に差しかえる（はじめる・読みこむ） */
+  reset(s) { for (const o of this.ships.values()) this.S.remove(o.ship.G); for (const o of this.sail) this.S.remove(o.ship.G); this.ships.clear(); this.sail = []; this.paradeEnd(); this.modelMode(0); this.actors.list = []; this.actors.F.path = null; this.actors.F.wait = 1; this.season = null; this.water.u.uR.value.forEach(v => v.set(0, 0, 0, 0)); this.sync(s); this.fly('yard', { snap: 1 }); }
+  title() { this.reset(newGame(1)); this.fly('model', { snap: 1 }); this.modelMode(1, 1); this.lock = 1; }
   shipPos(id) { const o = this.ships.get(id); return o ? o.ship.G.position : null; }
   setFlow(on) { if (this.flow === (on ? 1 : 0)) return; this.flow = on ? 1 : 0; if (this.s) this.sync(this.s); }
 
