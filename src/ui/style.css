@@ -83,3 +83,5 @@ b,strong,h1,h2,h3,h4{font-weight:700}button,input,textarea{font:inherit;color:in
 @media(max-height:620px) and (min-width:761px){.goals ul{display:none}.leftcol{max-height:calc(100% - 96px)}.por{height:52vh;bottom:100px}.dock>button{height:58px;width:78px}.box{min-height:104px;padding:20px 28px 14px}.box p{font-size:17px}.choices{bottom:140px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 .finb{padding-bottom:var(--safe)}
+.finb .btn{white-space:nowrap}.finc p{text-wrap:balance}
+@media(max-width:760px){.finb{flex-direction:column}}
