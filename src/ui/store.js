@@ -10,6 +10,8 @@ export function useUI() { const [, f] = useReducer(x => x + 1, 0); useEffect(() 
 /** 経営の操作。結果の ok/msg を音と短い知らせにする */
 export function act(fn, { ok = 'tap', msg } = {}) { const r = fn(ui.s); ui.ver++; if (r && r.ok === false) { sfx('no'); if (r.msg) toast(r.msg, 'warn'); } else { sfx(ok); if (msg) toast(msg, 'good'); } ui.world?.sync(ui.s); save.auto(ui.s); bump(); return r; }
 let tid = 1; export function toast(text, icon = 'info') { ui.toasts.push({ id: tid++, text, icon, t: Date.now() }); if (ui.toasts.length > 4) ui.toasts.shift(); bump(); }
+/** 最初の契約を結ぶまでは、日を進めない */
+export const waiting = () => ui.s && !ui.s.projects.length && !ui.s.ships.length;
 export const canRun = () => ui.scr === 'game' && ui.s && !ui.s.queue.length && !ui.modal && !ui.party && !ui.s.over;
 const memo = {}; /** 資金繰り予測は重いので、10日ごと・操作のたびにだけ計算する */
 export function fc(key, prep, days = 360) { const s = ui.s, k = `${Math.floor(s.day / 10)}|${ui.ver}|${s.projects.length}|${s.queue.length}`; const m = memo[key]; if (m?.k === k) return m.v; const v = G.forecast(s, days, prep); memo[key] = { k, v }; return v; }

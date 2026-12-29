@@ -79,7 +79,7 @@ export const LABS = {
     params: [{ k: 'sec', name: '胴の切り口', type: 'pick', opts: ['四角', 'だ円', '円'] }, { k: 'th', name: '耐圧殻の厚み', min: 20, max: 90, step: 5, unit: 'mm' }, { k: 'rib', name: '内側の輪（肋骨）', min: 0, max: 12, step: 1, unit: '本' }, { k: 'tank', name: 'バラストタンク', min: 4, max: 30, step: 2, unit: '%' }],
     def: { sec: 1, th: 75, rib: 2, tank: 10 },
     test(p, c = {}) {
-      const goal = 600 + (c.spec || 0) * 30, shp = [.34, .62, 1][p.sec], crush = shp * 9.4 * p.th ** 1.02 * (1 + .062 * p.rib - .0017 * p.rib * p.rib), safe = crush / goal, weight = 45 + p.th * .62 + p.rib * .95, buoy = [106, 102, 98][p.sec], reserve = buoy - weight, dive = p.tank >= reserve, float = reserve >= 3, room = 100 - p.tank * 1.1 - p.rib * 1.6 - (p.sec === 2 ? 4 : 0);
+      const goal = 600 + (c.spec || 0) * 25, shp = [.34, .62, 1][p.sec], crush = shp * 9.4 * p.th ** 1.02 * (1 + .062 * p.rib - .0017 * p.rib * p.rib), safe = crush / goal, weight = 45 + p.th * .62 + p.rib * .95, buoy = [106, 102, 98][p.sec], reserve = buoy - weight, dive = p.tank >= reserve, float = reserve >= 3, room = 100 - p.tank * 1.1 - p.rib * 1.6 - (p.sec === 2 ? 4 : 0);
       return done([
         { name: '耐えられる深さ', v: `${R(crush / 10) * 10}m`, ok: safe >= 1.25, bar: cl(crush / (goal * 1.8)), need: `目標${goal}m に2割5分の余裕` },
         { name: '浮き上がる力', v: float ? `+${R(reserve)}` : reserve > 0 ? `+${R(reserve, 1)}（足りない）` : `${R(reserve)}`, ok: float, bar: cl(reserve / 30) },

@@ -1,5 +1,6 @@
 import { MONTH, YEAR, WAGE, SHIPS, TRUST_NEED, TRUST_CAP, BUILD, CRANE, ROAD, POLICY, LANDS, SLOTS, SITES, TECH, HOLDERS, SHIP_NAMES, slotOf } from './data.js';
 import { analyze } from './layout.js';
+import { LABS, SAFE } from './labs.js';
 
 /** 場面(会話・選択)の辞書。story.js と events.js が登録する */
 export const SCENES = {};
@@ -87,13 +88,15 @@ export function needs(s, type) { const S = SHIPS[type], out = []; if (!siteFor(s
 export function makeProject(s, o, q, i) {
   const S = SHIPS[o.type]; return { id: s.nid++, type: o.type, client: o.client || S.client, tier: S.tier, no: i + 1, of: o.count, order: o.id, price: q.price, terms: q.terms, due: o.due != null ? o.due : s.day + R(q.days * (1 + i * .7)), paid: [0, 0, 0, 0], status: 'plan', plan: 0, planW: 0, cut: 0, land: 0, berth: 0, out: 0, cutW: S.cut, landW: 0, berthW: S.asm, outW: S.out, qa: 0, qaw: 0, qo: 0, qow: 0, fix: {}, matPaid: 0, mat: S.mat, fee: q.price * techFee(s, o.type), tp: 0, spec: o.spec || 0, start: s.day, story: o.story };
 }
+/** いま受けている中で、いちばんきびしい特別仕様 */
+export const specOf = (s, type) => Math.max(0, ...s.projects.filter(p => p.type === type).map(p => p.spec || 0));
 export function accept(s, oid, L) {
   const o = s.offers.find(x => x.id === oid); if (!o) return no('その話は流れてしまった'); const q = quote(s, o, L); if (q.used > q.max) return no('交渉の持ち点が足りない');
   if (needs(s, o.type).some(n => !n.soft)) return no('先に技術のめどを立てよう');
   const first = s.projects.length + s.ships.length === 0;
   for (let i = 0; i < o.count; i++) { const p = makeProject(s, o, q, i); if (o.dueStep) p.due = o.due; s.projects.push(p); milestone(s, p, 0); }
   s.offers = s.offers.filter(x => x !== o); if (q.terms[0] > 0 && !s.fc) discoverLater(s, 'terms');
-  logEv(s, `${o.client || SHIPS[o.type].client}から「${SHIPS[o.type].name}」${o.count > 1 ? o.count + '隻' : ''}を受注（${yen(q.price * o.count)}）`, 'sign'); if (!s.designs[o.type]) push(s, { k: 'lab', type: o.type }); void first; return yes();
+  logEv(s, `${o.client || SHIPS[o.type].client}から「${SHIPS[o.type].name}」${o.count > 1 ? o.count + '隻' : ''}を受注（${yen(q.price * o.count)}）`, 'sign'); if (!s.designs[o.type] || (o.spec || 0) > (s.designs[o.type].spec || 0)) push(s, { k: 'lab', type: o.type }); void first; return yes();
 }
 const discoverLater = (s, id) => { if (!has(s, id)) (s.later ??= []).push([s.day + 3, id]); };
 const yes = m => ({ ok: true, msg: m }), no = m => ({ ok: false, msg: m });
@@ -256,10 +259,18 @@ export const suggestName = (s, type) => { const t = SHIPS[type].tier, used = new
 export function resolve(s, res) {
   const it = s.queue.shift(); if (!it) return;
   if (it.k === 'scene') { const sc = SCENES[it.id], v = typeof sc === 'function' ? sc(s, it.data) : sc; const c = v?.choices?.[res ?? 0]; if (c?.do) c.do(s, it.data); if (v?.end) v.end(s, it.data); }
-  if (it.k === 'lab') s.designs[it.type] = res;
+  if (it.k === 'lab') s.designs[it.type] = { ...res, spec: specOf(s, it.type) };
   if (it.k === 'launch') { const p = s.projects.find(x => x.id === it.pid); if (p) launch(s, p, res); }
   if (it.k === 'inspect') inspectDone(s, it);
   if (it.k === 'agm') agmDone(s, it.i, res ?? 0);
   if (it.k === 'ending') { s.flags.ended = s.day; }
   return it;
+}
+
+/** 源さんのおまかせ設計。ひかえめな案で足りなければ、合格する案をさがす */
+export function safeDesign(s, type) {
+  const lab = SHIPS[type].lab, L = LABS[lab], c = { type, real: s.flags.tideReal, spec: specOf(s, type) }, p0 = type === 'shallow' && !c.real ? SAFE.shallow0 : SAFE[type] || SAFE[lab], r0 = L.test(p0, c); if (r0.ok) return { ...r0, p: p0 };
+  let n = 7, best = null; const rand = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 40000 && !(best && i > 600); i++) { const p = {}; for (const a of L.params) p[a.k] = a.type === 'pick' ? Math.floor(rand() * a.opts.length) : a.type === 'flag' ? (a.need && !s.tech[a.need] ? 0 : Math.round(rand())) : a.type === 'holds' ? Array.from({ length: a.n }, () => Math.floor(rand() * (a.max + 1))) : a.min + Math.round(rand() * (a.max - a.min) / a.step) * a.step; const t = L.test(p, c); if (t.ok && (!best || t.score < best.score)) best = { ...t, p }; }
+  return best || { ...r0, p: p0 };
 }
