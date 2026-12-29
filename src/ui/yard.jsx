@@ -29,7 +29,7 @@ export function YardPlan() {
   </svg></div>
     <div class="jam"><span>渋滞</span><b style={{ color: jc(show.jam) }}>{show.jam < 1.06 ? 'なし' : show.jam < 1.36 ? 'すこし' : show.jam < 1.81 ? 'きつい' : 'ひどい'}</b><i class="jb">{[1.05, 1.35, 1.8].map((v, i) => <em key={i} style={{ background: show.jam > v ? jc(show.jam) : '#e3d8bf' }} />)}</i><span>船台へ運ぶ速さ</span><b>{Math.round(spd(show) * 100)}%</b>{T && <span class={'df ' + (spd(T) >= spd(L) ? 'up' : 'dn')}>（いま {Math.round(spd(L) * 100)}%）</span>}</div>
     {pl ? <div class="card act" ref={see}><b>{BUILD[pl].name}を、どこに建てる？</b><small>置く場所で、人と物の流れが変わる。</small><div class="row"><Btn k="pri" onClick={doBuild}>{to ? 'ここに建てる' : '源さんのおすすめに建てる'}（{yen(BUILD[pl].lv[0].cost)}）</Btn><Btn k="gh" onClick={() => { ui.place = null; setTo(null); bump(); }}>やめる</Btn></div></div>
-      : b && to ? <div class="card act" ref={see}><b>{BUILD[b.type].name}{other ? `と${BUILD[other.type].name}を入れかえる` : 'をここへ動かす'}</b><div class="row"><Btn k="pri" icon="move" onClick={doMove}>動かす（{yen(cost)}・5日）</Btn><Btn k="gh" onClick={() => setTo(null)}>やめる</Btn></div></div>
+      : b && to ? <div class="card act" ref={see}><b>{BUILD[b.type].name}{other ? `と${BUILD[other.type].name}を入れかえる` : 'をここへ動かす'}</b><div class="row"><Btn k="pri" icon="move" disabled={!!(b.left || other?.left)} onClick={doMove}>{b.left || other?.left ? '工事中は動かせない' : `動かす（${yen(cost)}・5日）`}</Btn><Btn k="gh" onClick={() => setTo(null)}>やめる</Btn></div></div>
       : b ? <BuildCard b={b} hint="動かす先の区画をえらぶと、道がどう変わるか先に見られる" /> : <p class="mut hintp"><Icon n="move" s={16} />建物をえらんで、動かす先をタップ。赤い道ほど、人が立ち止まっている。</p>}{!pl && !b && show.jam > 1.36 && <Btn k="sm" onClick={ask}>源さんに聞く</Btn>}
   </div>;
 }
